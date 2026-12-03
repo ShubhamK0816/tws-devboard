@@ -48,7 +48,6 @@ pipeline{
                 dir('frontend'){
                     sh '''
                     npm audit >> npm_report.json
-                    cat npm_report.json
                     '''
                 }
                 dir('backend'){
