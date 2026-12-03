@@ -33,14 +33,30 @@ pipeline{
                     }
             }
         }
-                stage('CI-Secret-Scan') {
-            steps {
+        stage('CI-Secret-Scan'){
+            steps{
                 sh '''
                 export PATH="$(go env GOPATH)/bin:$PATH"
                 command -v gitleaks || go install github.com/zricethezav/gitleaks/v8@v8.30.1
                 gitleaks version
                 gitleaks git --redact --verbose .
                 '''
+            }
+        }
+        stage('Dependency-Scan'){
+            steps{
+                dir('frontend'){
+                    sh '''
+                    npm audit >> npm_report.json
+                    cat npm_report.json
+                    '''
+                }
+                dir('backend'){
+                    sh '''
+                        go install golang.org/x/vuln/cmd/govulncheck@latest
+                        $(go env GOPATH)/bin/govulncheck ./...\
+                        '''
+                }
             }
         }
     }
