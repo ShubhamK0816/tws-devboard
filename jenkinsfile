@@ -1,0 +1,38 @@
+pipeline{
+    agent any
+    tools {
+        go 'go-1.26'
+        nodejs 'node-24'
+    }
+    environment {
+        GOPATH = "${WORKSPACE_TMP}/go"
+        GOCACHE = "${WORKSPACE_TMP}/go-cache"
+        npm_config_cache = "${WORKSPACE_TMP}/npm-cache"
+    }
+    stages{
+        stage ("Checkout Code"){
+            steps{
+                git url: "https://github.com/ShubhamK0816/tws-devboard.git", branch: "main"
+            }
+        }
+        stage ("Verify go and node versions"){
+            steps{
+                sh "go version"
+                sh 'node -v && npm -v'
+            }
+        }
+        stage ("CI Code Quality Check"){
+            steps{
+                dir('frontend'){
+                    sh 'npm ci'
+                    sh 'npm run lint'
+
+                    dir('backend'){
+                        sh 'go fmt'
+                        sh 'go vet'
+                    }
+                }
+            }
+        }
+    }
+}
