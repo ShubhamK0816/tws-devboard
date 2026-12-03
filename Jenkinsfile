@@ -1,7 +1,7 @@
 pipeline{
     agent any
     tools {
-        go 'go-1.26'
+        go 'go-1.26.11'
         nodejs 'node-24'
     }
     environment {
@@ -48,6 +48,7 @@ pipeline{
                 dir('frontend'){
                     sh '''
                     npm audit >> npm_report.json
+                    cat npm_report.json
                     '''
                 }
                 dir('backend'){
