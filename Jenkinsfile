@@ -33,13 +33,13 @@ pipeline{
                     }
             }
         }
-        stage('CI-Secret-Scan') {
+                stage('CI-Secret-Scan') {
             steps {
                 sh '''
                 # Add Go's bin directory to PATH
                 export PATH=$PATH:$(go env GOPATH)/bin
                 
-                # Installs only if gitleaks is not already cached on the node
+                # Installs only if gitleaks is not already cached
                 command -v gitleaks >/dev/null 2>&1 || go install ://github.com
                 
                 # Scan the repository and git history
