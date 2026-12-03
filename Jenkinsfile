@@ -26,12 +26,11 @@ pipeline{
                 dir('frontend'){
                     sh 'npm ci'
                     sh 'npm run lint'
-
+                    }
                     dir('backend'){
                         sh 'go fmt'
                         sh 'go vet'
                     }
-                }
             }
         }
     }
