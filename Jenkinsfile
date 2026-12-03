@@ -36,14 +36,10 @@ pipeline{
                 stage('CI-Secret-Scan') {
             steps {
                 sh '''
-                # Add Go's bin directory to PATH
-                export PATH=$PATH:$(go env GOPATH)/bin
-                
-                # Installs only if gitleaks is not already cached
-                command -v gitleaks >/dev/null 2>&1 || go install ://github.com
-                
-                # Scan the repository and git history
-                gitleaks detect --source . --verbose
+                export PATH="$(go env GOPATH)/bin:$PATH"
+                command -v gitleaks || go install github.com/zricethezav/gitleaks/v8@v8.30.1
+                gitleaks version
+                gitleaks git --redact --verbose .
                 '''
             }
         }
