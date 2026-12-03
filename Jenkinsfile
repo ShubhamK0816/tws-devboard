@@ -33,7 +33,7 @@ pipeline{
                     }
             }
         }
-        stage('Secret Scan') {
+        stage('CI-Secret-Scan') {
             steps {
                 sh '''
                 # Add Go's bin directory to PATH
