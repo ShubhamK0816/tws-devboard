@@ -96,7 +96,7 @@ pipeline{
                 withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
                     sh '''
                         docker run --rm \
-                            -e SONAR_HOST_URL="http://http://13.204.50.141:9000" \
+                            -e SONAR_HOST_URL="http://13.204.50.141:9000" \
                             -e SONAR_TOKEN="$SONAR_TOKEN" \
                             -v "$PWD:/usr/src" \
                             sonarsource/sonar-scanner-cli
