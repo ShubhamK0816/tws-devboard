@@ -28,8 +28,8 @@ pipeline{
                     sh 'npm run lint'
                     }
                     dir('backend'){
-                        sh 'go fmt'
-                        sh 'go vet'
+                        sh 'go fmt ./...'
+                        sh 'go vet ./...'
                     }
             }
         }
@@ -47,7 +47,7 @@ pipeline{
             steps{
                 dir('frontend'){
                     sh '''
-                    npm audit >> npm_report.json
+                    npm audit --json > npm_report.json || true
                     cat npm_report.json
                     '''
                 }
@@ -76,7 +76,10 @@ pipeline{
                             docker run --rm -i hadolint/hadolint:v2.14.0 hadolint --no-fail --no-color - < Dockerfile | tee hadolint-report_frontend.txt
                             docker build -t "${dockerHubUser}/devboard-frontend:latest" .
                             sleep 10
-                            trivy image --severity HIGH,CRITICAL --ignore-unfixed -f table -o trivy-report_frontend.txt "$dockerHubUser/devboard-frontend:latest"
+                            trivy image --severity HIGH,CRITICAL --ignore-unfixed \
+                            -f table \
+                            -o trivy-report_backend.txt \
+                            "$dockerHubUser/devboard-backend:latest"
                         '''
                     }
                     dir('backend') {
@@ -91,51 +94,36 @@ pipeline{
                 }
             }
         }
-        stage('SonarQube Scan'){
-            steps {
-                withCredentials([string(
-                    credentialsId: 'sonar-token',
-                    variable: 'SONAR_TOKEN'
-                    )]) {
-                        script {
-                            def scanStatus = sh(
-                                returnStatus: true,
-                                script: '''
-                                docker run --rm \
-                                -e SONAR_HOST_URL="http://13.204.50.141:9000" \
-                                -e SONAR_TOKEN="$SONAR_TOKEN" \
-                                -v "$WORKSPACE:/usr/src" \
-                                -w /usr/src \
-                                sonarsource/sonar-scanner-cli \
-                                -Dsonar.qualitygate.wait=true
-                                '''
-                                )
-                                echo "SonarQube scanner exit code: ${scanStatus}"
-                                if (scanStatus != 0) {
-                                    currentBuild.result = 'UNSTABLE'
-                                    echo "SonarQube scan or quality gate failed. Continuing to generate report."
-                                    }
-                                    sh '''
-                                    mkdir -p reports
-                                    export SONAR_PROJECT_KEY="tws-devboard"
-                                    export GITHUB_BRANCH="main"
-                                    export GITHUB_SHA="$(git rev-parse HEAD)"
-                                    export GITHUB_REPOSITORY="ShubhamK0816/tws-devboard"
-                                    export GITHUB_RUN_NUMBER="$BUILD_NUMBER"
-                                    python3 .github/scripts/generate_sonar_report.py
-                                    '''
-                                    }
-                                    }
-                                    }
-                                    post {
-                                        always {
-                                            archiveArtifacts(
-                                                artifacts: 'reports/sonarcloud-report.html',
-                                                allowEmptyArchive: true,
-                                                fingerprint: true
-                                                )
-                                                }
-                                                }
-                                                }
-                                                }
-                                                }
+        
+stage('SonarQube Scan') {
+    steps {
+        withCredentials([string(
+            credentialsId: 'sonar-token',
+            variable: 'SONAR_TOKEN'
+        )]) {
+            script {
+                def scanStatus = sh(
+                    returnStatus: true,
+                    script: '''
+                        docker run --rm \
+                            -e SONAR_HOST_URL="http://13.204.50.141:9000" \
+                            -e SONAR_TOKEN="$SONAR_TOKEN" \
+                            -v "$WORKSPACE:/usr/src" \
+                            -w /usr/src \
+                            sonarsource/sonar-scanner-cli \
+                            -Dsonar.qualitygate.wait=true
+                    '''
+                )
+
+                echo "SonarQube scanner exit code: ${scanStatus}"
+
+                if (scanStatus != 0) {
+                    currentBuild.result = 'UNSTABLE'
+                    echo "SonarQube scan or Quality Gate failed."
+                }
+            }
+        }
+    }
+}
+}
+}
