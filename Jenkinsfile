@@ -91,18 +91,51 @@ pipeline{
                 }
             }
         }
-        stage('SonarQubeScan') {
+        stage('SonarQube Scan'){
             steps {
-                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                    sh '''
-                        docker run --rm \
-                            -e SONAR_HOST_URL="http://13.204.50.141:9000" \
-                            -e SONAR_TOKEN="$SONAR_TOKEN" \
-                            -v "$PWD:/usr/src" \
-                            sonarsource/sonar-scanner-cli
-                    '''
-                }
-            }
-        }
-    }
-}
+                withCredentials([string(
+                    credentialsId: 'sonar-token',
+                    variable: 'SONAR_TOKEN'
+                    )]) {
+                        script {
+                            def scanStatus = sh(
+                                returnStatus: true,
+                                script: '''
+                                docker run --rm \
+                                -e SONAR_HOST_URL="http://13.204.50.141:9000" \
+                                -e SONAR_TOKEN="$SONAR_TOKEN" \
+                                -v "$WORKSPACE:/usr/src" \
+                                -w /usr/src \
+                                sonarsource/sonar-scanner-cli \
+                                -Dsonar.qualitygate.wait=true
+                                '''
+                                )
+                                echo "SonarQube scanner exit code: ${scanStatus}"
+                                if (scanStatus != 0) {
+                                    currentBuild.result = 'UNSTABLE'
+                                    echo "SonarQube scan or quality gate failed. Continuing to generate report."
+                                    }
+                                    sh '''
+                                    mkdir -p reports
+                                    export SONAR_PROJECT_KEY="tws-devboard"
+                                    export GITHUB_BRANCH="main"
+                                    export GITHUB_SHA="$(git rev-parse HEAD)"
+                                    export GITHUB_REPOSITORY="ShubhamK0816/tws-devboard"
+                                    export GITHUB_RUN_NUMBER="$BUILD_NUMBER"
+                                    python3 .github/scripts/generate_sonar_report.py
+                                    '''
+                                    }
+                                    }
+                                    }
+                                    post {
+                                        always {
+                                            archiveArtifacts(
+                                                artifacts: 'reports/sonarcloud-report.html',
+                                                allowEmptyArchive: true,
+                                                fingerprint: true
+                                                )
+                                                }
+                                                }
+                                                }
+                                                }
+                                                }
