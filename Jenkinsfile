@@ -66,7 +66,10 @@ pipeline{
                     passwordVariable: 'dockerHubPass',
                     usernameVariable: 'dockerHubUser'
                 )]) {
-                    sh 'echo "$dockerHubPass" | docker login -u "$dockerHubUser" --password-stdin'
+                    sh '''
+                    echo "$dockerHubPass" | docker login -u "$dockerHubUser" --password-stdin
+                    echo "$dockerHubPass" | docker login dhi.io -u "$dockerHubUser" --password-stdin
+                  '''
                     dir('frontend') {
                         sh '''#!/bin/bash
                             set -o pipefail
