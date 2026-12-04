@@ -94,36 +94,57 @@ pipeline{
                 }
             }
         }
-        
-stage('SonarQube Scan') {
-    steps {
-        withCredentials([string(
-            credentialsId: 'sonar-token',
-            variable: 'SONAR_TOKEN'
-        )]) {
-            script {
-                def scanStatus = sh(
-                    returnStatus: true,
-                    script: '''
-                        docker run --rm \
+        stage('SonarQube Scan') {
+            steps {
+                withCredentials([string(
+                credentialsId: 'sonar-token',
+                variable: 'SONAR_TOKEN'
+                )]) {
+                    script {
+                        def scanStatus = sh(
+                            returnStatus: true,
+                            script: '''
+                            docker run --rm \
                             -e SONAR_HOST_URL="http://13.204.50.141:9000" \
                             -e SONAR_TOKEN="$SONAR_TOKEN" \
                             -v "$WORKSPACE:/usr/src" \
                             -w /usr/src \
                             sonarsource/sonar-scanner-cli \
                             -Dsonar.qualitygate.wait=true
-                    '''
-                )
-
-                echo "SonarQube scanner exit code: ${scanStatus}"
-
-                if (scanStatus != 0) {
-                    currentBuild.result = 'UNSTABLE'
-                    echo "SonarQube scan or Quality Gate failed."
+                            '''
+                            )
+                            echo "SonarQube scanner exit code: ${scanStatus}"
+                            if (scanStatus != 0) {
+                                currentBuild.result = 'UNSTABLE'
+                                echo "SonarQube scan or Quality Gate failed."
+                                }
+                                }
+                    }
                 }
             }
-        }
-    }
-}
-}
-}
+            stage('Generate SonarQube HTML Report') {
+                steps {
+                    withCredentials([string(
+                        credentialsId: 'sonar-token',
+                        variable: 'SONAR_TOKEN'
+                        )]) {
+                            sh '''
+                            export SONAR_HOST_URL="http://13.204.50.141:9000"
+                            export SONAR_PROJECT_KEY="tws-devboard"
+                            mkdir -p reports
+                            python3 scripts/generate_sonar_report.py
+                            '''
+                            }
+                        }
+                        post {
+                            always {
+                                archiveArtifacts(
+                                    artifacts: 'reports/sonarqube-report.html',
+                                    allowEmptyArchive: true,
+                                    fingerprint: true
+                                    )
+                                    }
+                                }
+                            }
+                        }
+                    }
