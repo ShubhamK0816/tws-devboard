@@ -59,20 +59,28 @@ pipeline{
                 }
             }
         }
-        stage('Docker-Scan'){
+        stage('DockerFile-ImageScan'){
             steps{
+                withCredentials([usernamePassword(credentialsId:"dockerHubCreds",
+                passwordVariable: "dockerHubPass", 
+                usernameVariable: "dockerHubUser"
+                )]){
+                sh "docker login -u ${env.dockerHubUser} -p ${env.dockerHubPass}"
                 dir('frontend'){
                     sh '''#!/bin/bash
                             set -o pipefail
                             docker run --rm -i hadolint/hadolint:v2.14.0 hadolint --no-fail --no-color - < Dockerfile | tee hadolint-report_frontend.txt
+                            docker build -t ${env.dockerHubUser}/devboard-frontend:latest .
                         '''
                 }
                 dir('backend'){
                     sh '''#!/bin/bash
                             set -o pipefail
                             docker run --rm -i hadolint/hadolint:v2.14.0 hadolint --no-fail --no-color - < Dockerfile | tee hadolint-report_frontend.txt
+                            docker build -t ${env.dockerHubUser}/devboard-backend:latest .
                         '''
                 }
+            }
             }
         }
     }
