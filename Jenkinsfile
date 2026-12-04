@@ -156,5 +156,21 @@ pipeline{
                                     }
                                 }
                             }
+                            stage('Docker-Push'){
+                                steps{
+                                    withCredentials([usernamePassword(
+                                    credentialsId: 'dockerHubCreds',
+                                    passwordVariable: 'dockerHubPass',
+                                    usernameVariable: 'dockerHubUser'
+                                )]){
+                                    sh '''
+                                    echo "$dockerHubPass" | docker login -u "$dockerHubUser" --password-stdin
+                                    docker push "${dockerHubUser}/devboard-frontend:latest"
+                                    docker push "${dockerHubUser}/devboard-backend:latest"
+                                    docker logout
+                                    '''
+                                }
+                                }
+                            }
                         }
                     }
